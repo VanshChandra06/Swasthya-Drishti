@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swasthya Drishti – Health Centre Update Portal</title>
+  
+  <!-- Inter Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+
+  <!-- 1. HEADER SECTION -->
+  <header class="main-header" id="app-header">
+    <div class="header-container">
+      <div class="header-brand">
+        <h1>Swasthya Drishti</h1>
+        <p>Health Centre Update Portal (National Health Mission)</p>
+      </div>
+      <div class="header-meta">
+        <span class="role-badge">Health Centre Update Person</span>
+        <span class="live-time" id="live-clock">Loading Time...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace container -->
+  <div class="app-container">
+    
+    <!-- LEFT SIDEBAR: Search and Selector -->
+    <aside class="sidebar" id="sidebar-panel">
+      
+      <!-- Search Card -->
+      <div class="card" style="padding: 1.25rem;">
+        <h3 class="card-title" style="font-size: 0.95rem; margin-bottom: 0.75rem;">
+          🔍 Health Facility Registry
+        </h3>
+        <div class="search-box">
+          <input 
+            type="text" 
+            id="search-query" 
+            class="search-input" 
+            placeholder="Search name, ID, district..." 
+            oninput="handleSearch()"
+          >
+          <button class="btn-primary" onclick="handleSearch()">Search</button>
+        </div>
+        
+        <!-- Live selection list -->
+        <div class="centre-list" id="centre-list-container">
+          <!-- Dynamically populated in JavaScript -->
+        </div>
+      </div>
+      
+      <!-- Quick Info / Helper tips -->
+      <div class="card" style="padding: 1.25rem; font-size: 0.8rem; border-left: 3px solid var(--primary-color);">
+        <h4 style="font-weight: 700; margin-bottom: 0.25rem; color: var(--text-heading);">Portal Operations Manual</h4>
+        <p style="color: var(--text-muted); margin-bottom: 0.5rem; line-height: 1.4;">
+          This portal allows registered health update personnel to log daily bed occupancy, clinician shifts, and pharmacy dispensaries.
+        </p>
+        <p style="color: var(--text-muted); line-height: 1.4;">
+          All submissions are logged in localStorage, compiling valid structured payload templates that the Gemini API can parse during automated audits.
+        </p>
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTAINER: Selected Status, Action Form, Payload & Logs -->
+    <main class="main-content" id="main-portal-workspace">
+      
+      <!-- 2. CURRENT SELECTED CENTRE STATUS CARD -->
+      <section class="card" id="current-status-section">
+        <div class="card-title">
+          <div>
+            <h2 id="current-centre-title" style="font-size:1.15rem; font-weight:800;">Loading Health Centre...</h2>
+            <p id="current-centre-sub" style="font-size:0.75rem; color:var(--text-muted); font-weight:500; margin-top:0.15rem;"></p>
+          </div>
+          <span id="current-centre-status-badge" class="badge">--</span>
+        </div>
+
+        <!-- Alert Warnings list -->
+        <div id="current-centre-alerts-container">
+          <!-- Active alert warning lists populated dynamically -->
+        </div>
+
+        <!-- Live Statistics Grid -->
+        <div class="status-grid">
+          <!-- Bed Cell -->
+          <div class="status-cell">
+            <div class="status-label">🛏 Clinical Beds</div>
+            <div class="status-value">
+              <span id="curr-available-beds">0</span> / <span id="curr-total-beds">0</span>
+            </div>
+            <div class="status-desc">Available beds</div>
+            <div class="status-desc" style="font-weight:600; color:var(--text-heading);" id="curr-bed-pct">0% occupied</div>
+            <div class="status-desc" id="curr-occupied-beds-row" style="margin-top:0.25rem;">(Occupied: <span id="curr-occupied-beds">0</span>)</div>
+          </div>
+          
+          <!-- Doctors Cell -->
+          <div class="status-cell">
+            <div class="status-label">👨‍⚕ Clinicians Present</div>
+            <div class="status-value">
+              <span id="curr-present-docs">0</span> / <span id="curr-total-docs">0</span>
+            </div>
+            <div class="status-desc">In-shift doctors</div>
+            <div class="status-desc" style="font-weight:600; color:var(--text-heading);" id="curr-doc-pct">0% present</div>
+          </div>
+
+          <!-- Pharmacy Cell -->
+          <div class="status-cell" style="grid-column: span 2;">
+            <div class="status-label">💊 Live Pharmacy Inventory (Dispensary Stock Levels)</div>
+            <div id="curr-medicine-summary" style="margin-top: 0.35rem; display: flex; flex-direction: column; gap: 0.15rem;">
+              <!-- Medicine stock lines -->
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size: 0.75rem; color: var(--text-muted); text-align: right; border-top: 1px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.5rem;">
+          Last updated by Health Officer: <strong id="curr-last-updated-text" style="color:var(--text-heading);">--</strong>
+        </div>
+      </section>
+
+      <!-- 3. STRICT FINAL OUTPUT / SUMMARY CARD -->
+      <section class="summary-container" id="summary-output-card" style="display: none;">
+        <div class="summary-heading">✔ Success: Health Centre Update Saved</div>
+        <p style="font-size: 0.8rem; margin-bottom: 0.5rem; color: #166534;">
+          The update was successfully committed to browser local storage. Here is the strict change summary logged for audits:
+        </p>
+        <ul class="summary-list" id="summary-output-list">
+          <!-- Only changed categories list -->
+        </ul>
+      </section>
+
+      <!-- 4. UPDATE FORM -->
+      <section class="card" id="update-form-section">
+        <h3 class="card-title">📝 Submit Live Resource Updates</h3>
+        
+        <form id="health-centre-update-form" onsubmit="submitHealthCentreUpdate(event)">
+          
+          <!-- A. BED UPDATE SECTION -->
+          <div class="form-group-title">A. Bed Management Update</div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label>Current Total Beds (Read-only)</label>
+              <input type="number" id="form-old-total-beds" class="form-input" readonly>
+            </div>
+            <div class="field-group">
+              <label>Current Occupied (Read-only)</label>
+              <input type="number" id="form-old-occupied-beds" class="form-input" readonly>
+            </div>
+            <div class="field-group">
+              <label>Current Available (Read-only)</label>
+              <input type="number" id="form-old-available-beds" class="form-input" readonly>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="form-installed-beds">Newly Installed Beds (+)</label>
+              <input 
+                type="number" 
+                id="form-installed-beds" 
+                class="form-input" 
+                min="0" 
+                value="0" 
+                oninput="calculateBedPreview()"
+                required
+              >
+            </div>
+            <div class="field-group">
+              <label for="form-removed-beds">Beds Removed/Unavailable (-)</label>
+              <input 
+                type="number" 
+                id="form-removed-beds" 
+                class="form-input" 
+                min="0" 
+                value="0" 
+                oninput="calculateBedPreview()"
+                required
+              >
+            </div>
+            <div class="field-group">
+              <label for="form-new-occupied-beds">New Occupied Bed Count</label>
+              <input 
+                type="number" 
+                id="form-new-occupied-beds" 
+                class="form-input" 
+                min="0" 
+                value="0" 
+                oninput="calculateBedPreview()"
+                required
+              >
+            </div>
+          </div>
+          <!-- Live math calculations display -->
+          <div class="calc-preview" id="bed-calc-preview">
+            <!-- Filled via script.js -->
+          </div>
+
+
+          <!-- B. DOCTOR ATTENDANCE UPDATE SECTION -->
+          <div class="form-group-title">B. Clinician Attendance Update</div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="form-doctor-select">Registered Medical Officer</label>
+              <select id="form-doctor-select" class="form-select">
+                <!-- Loaded dynamically -->
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="form-doctor-action">Clinic Duty Action</label>
+              <select id="form-doctor-action" class="form-select" onchange="handleDoctorActionChange()">
+                <option value="">-- Select Action --</option>
+                <option value="check_in">Doctor Came / Check In</option>
+                <option value="check_out">Doctor Gone / Check Out</option>
+              </select>
+            </div>
+            <div class="field-group" id="doctor-checkin-group" style="display: none;">
+              <label for="form-checkin-time">Check-In Timestamp</label>
+              <input type="time" id="form-checkin-time" class="form-input">
+            </div>
+            <div class="field-group" id="doctor-checkout-group" style="display: none;">
+              <label for="form-checkout-time">Check-Out Timestamp</label>
+              <input type="time" id="form-checkout-time" class="form-input">
+            </div>
+          </div>
+
+
+          <!-- C. MEDICINE STOCK UPDATE SECTION -->
+          <div class="form-group-title">C. Pharmacy Stock Update</div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="form-medicine-select">Dispensary Stock Name</label>
+              <select id="form-medicine-select" class="form-select" onchange="handleMedicineChange()">
+                <!-- Loaded dynamically -->
+              </select>
+              <span id="form-current-medicine-stock" style="font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-top:0.15rem;">
+                Current Stock: --
+              </span>
+            </div>
+            <div class="field-group">
+              <label for="form-medicine-action">Dispensary Stock Action</label>
+              <select id="form-medicine-action" class="form-select">
+                <option value="">-- Select Action --</option>
+                <option value="issued">Medicine Sold/Issued</option>
+                <option value="received">New Medicine Stock Received</option>
+                <option value="removed">Damaged/Expired Medicine Removed</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="form-medicine-quantity">Transaction Quantity Units</label>
+              <input type="number" id="form-medicine-quantity" class="form-input" min="1" placeholder="e.g. 50">
+            </div>
+          </div>
+
+
+          <!-- D. AUDIT PHOTO PROOF UPLOAD SECTION -->
+          <div class="form-group-title">D. Audit Photo Proof Upload</div>
+          <div class="field-group" style="margin-bottom: 1rem;">
+            <label>Upload Support Images (Proof for Bed Installation, Medicine Batches, or Attendance sheets)</label>
+            <div class="file-upload-zone" onclick="document.getElementById('form-photo-upload-input').click()">
+              <p style="font-size:1.1rem; margin-bottom:0.25rem;">📸</p>
+              <p style="font-weight:600; font-size:0.85rem;">Click to browse local files as proof</p>
+              <p style="font-size:0.75rem; color:var(--text-muted);">Accepted formats: JPG, JPEG, PNG, WEBP</p>
+            </div>
+            <input 
+              type="file" 
+              id="form-photo-upload-input" 
+              class="file-input" 
+              multiple 
+              accept=".jpg,.jpeg,.png,.webp"
+              onchange="handlePhotoUpload(event)"
+            >
+            
+            <!-- Live Thumbnails previews -->
+            <div class="thumbnail-preview-container" id="thumbnail-preview-container">
+              <span class="empty-text">No files selected.</span>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group" style="grid-column: span 2;">
+              <label for="form-photo-description">Image Verification Note / Description</label>
+              <input 
+                type="text" 
+                id="form-photo-description" 
+                class="form-input" 
+                placeholder="Describe what this photo proves (e.g., New bed installed in Ward 2)"
+              >
+            </div>
+            <div class="field-group">
+              <label for="form-photo-update-type">Upload Category / Type</label>
+              <select id="form-photo-update-type" class="form-select">
+                <option value="general_update">General Update / Reference</option>
+                <option value="new_bed_installed">New Bed Installed</option>
+                <option value="medicine_consignment">Medicine Batch Consignment</option>
+                <option value="personnel_attendance">Personnel Shift Logsheet</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin: 0.75rem 0 1rem 0; display: flex; align-items: center; gap: 0.5rem;">
+            <input 
+              type="checkbox" 
+              id="form-proof-checkbox" 
+              style="width:16px; height:16px; cursor:pointer;"
+              onchange="handleProofCheckboxChange()"
+            >
+            <label for="form-proof-checkbox" style="font-size:0.8rem; font-weight:600; cursor:pointer; color:var(--text-heading);">
+              This image is proof of a newly installed bed.
+            </label>
+          </div>
+
+
+          <!-- E. GENERAL UPDATE NOTE SECTION -->
+          <div class="form-group-title">E. Officer Remarks & Note</div>
+          <div class="field-group" style="margin-bottom: 1.5rem;">
+            <label for="form-update-note">Additional Update Note (Optional)</label>
+            <textarea 
+              id="form-update-note" 
+              class="form-textarea" 
+              rows="3" 
+              maxlength="500" 
+              placeholder="Provide any additional institutional details, remarks, or specific alerts regarding the centre operations..."
+              oninput="handleNoteInput()"
+            ></textarea>
+            <div class="char-count" id="note-char-count">0 / 500 characters</div>
+          </div>
+
+          <!-- Submit buttons -->
+          <div style="display: flex; gap: 0.75rem; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            <button type="button" class="btn-secondary" onclick="resetUpdateForm()">Reset Fields</button>
+            <button type="submit" class="btn-primary" style="padding: 0.6rem 1.5rem; font-size: 0.9rem;">Save Update</button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- 5. COLLAPSIBLE GEMINI API READY DATA SECTION -->
+      <section class="card" id="gemini-json-card" style="display: none; border-color: #cbd5e1;">
+        <button class="collapsible-trigger" id="payload-trigger" onclick="toggleCollapsible()">
+          📋 Gemini API Ready Update Payload (Audit Export Template)
+        </button>
+        <div class="collapsible-content" id="payload-content" style="display: block;">
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            This section represents the structured record generated from your latest update. The system prepares and structures this JSON payload (complete with Base64 proof images) so that the Gemini API can programmatically audit it in subsequent steps.
+          </p>
+          <pre class="json-pre" id="gemini-payload-pre">{}</pre>
+        </div>
+      </section>
+
+      <!-- 6. SAVED UPDATES HISTORY RECORDS TABLE -->
+      <section class="card" id="history-section">
+        <div class="card-title">
+          <span>📅 Daily Health Update Logs (Audit Trails)</span>
+          <button class="btn-danger" style="font-size:0.75rem; padding: 0.35rem 0.75rem;" onclick="clearAllDemoData()">
+            Clear Demo Data
+          </button>
+        </div>
+
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom: 1rem;">
+          Filter and review historical logs compiled by operational staff.
+        </p>
+
+        <!-- Filter bar controls -->
+        <div class="filter-bar">
+          <div class="field-group" style="flex:1; min-width:160px;">
+            <label for="filter-centre">Health Centre</label>
+            <select id="filter-centre" class="form-select" style="padding:0.35rem;">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div class="field-group" style="flex:1; min-width:130px;">
+            <label for="filter-type">Update Type</label>
+            <select id="filter-type" class="form-select" style="padding:0.35rem;">
+              <option value="">-- All Categories --</option>
+              <option value="bed">Bed Setup Changes</option>
+              <option value="doctor">Doctor Attendance</option>
+              <option value="medicine">Dispensary Stock</option>
+              <option value="photo">Contains Proof Photo</option>
+            </select>
+          </div>
+
+          <div class="field-group" style="flex:1; min-width:130px;">
+            <label for="filter-status">Current Status</label>
+            <select id="filter-status" class="form-select" style="padding:0.35rem;">
+              <option value="">-- All Statuses --</option>
+              <option value="GOOD">GOOD</option>
+              <option value="NEEDS ATTENTION">NEEDS ATTENTION</option>
+              <option value="CRITICAL">CRITICAL</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Logs table representation -->
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Update ID</th>
+                <th>Date & Time</th>
+                <th>Health Centre</th>
+                <th>Update Categories</th>
+                <th>Officer Role</th>
+                <th>Current Status</th>
+                <th>Audit Proof</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Rendered via script.js -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 7. HEALTH CENTRE HISTORY DETAILS DIALOG / OVERLAY MODAL -->
+  <div class="modal-overlay" id="update-details-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-details-title">Audit Log Update Details</h3>
+        <button class="modal-close" onclick="closeUpdateDetailsModal()">×</button>
+      </div>
+      <div class="modal-body" id="modal-details-body">
+        <!-- Rendered via script.js -->
+      </div>
+      <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+        <button class="btn-primary" onclick="closeUpdateDetailsModal()">Close Details</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

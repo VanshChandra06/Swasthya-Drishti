@@ -1,0 +1,6 @@
+{
+  "name": "Swasthya Drishti",
+  "description": "Health Centre Update Portal for personnel to update beds, doctor attendance, medicine stock levels, and attach Base64 audit photo proofs for Gemini API validation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
